@@ -193,6 +193,22 @@ body.idle #shield{cursor:none}
 #player iframe{top:0;left:0;width:100%;height:100%;transform:none;pointer-events:auto}
 #topbar{display:none!important}
 #controls{background:linear-gradient(transparent,rgba(0,0,0,.82))}
+
+/* UI/UX refresh */
+#home{background:radial-gradient(900px 520px at 50% 30%,#1d170c 0%,#0a0908 55%,var(--bg) 100%)}
+#home h1{font-size:clamp(40px,7vw,76px)}
+#home p{font-size:16px;line-height:1.6}
+#form{box-shadow:0 18px 50px rgba(0,0,0,.45);backdrop-filter:blur(10px)}
+#go{transition:transform .15s,filter .15s}#go:hover{transform:translateY(-1px)}
+#go:active{transform:scale(.98)}
+#controls{left:14px;right:14px;bottom:14px;border-radius:18px;padding:10px 16px 10px;background:rgba(12,12,14,.72);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.08);box-shadow:0 16px 40px rgba(0,0,0,.45)}
+.cbtn{transition:background .15s,transform .15s}.cbtn:hover{transform:translateY(-1px)}
+.cbtn:active{transform:scale(.94)}
+.menu{bottom:104px;border-radius:16px;backdrop-filter:blur(14px)}
+#speedMenu{right:132px}#qualMenu{right:80px}
+#drawer{box-shadow:24px 0 60px rgba(0,0,0,.5)}
+.item{transition:background .15s,border-color .15s}
+@media(max-width:640px){#controls{left:8px;right:8px;bottom:8px;padding:8px 10px}.cbtn{width:38px;height:38px}#ctime{font-size:12px}}
 </style>
 </head>
 <body>
@@ -268,9 +284,9 @@ body.idle #shield{cursor:none}
 <script>
 (()=>{
 const $=s=>document.querySelector(s), KEY='focusplayer.v1';
-let db={videos:{}}, cur=null, player=null, apiReady=false, pending=null, session=0, state=-1;
+let db={videos:{},prefs:{}}, cur=null, player=null, apiReady=false, pending=null, session=0, state=-1;
 
-try{db=JSON.parse(localStorage.getItem(KEY))||db}catch(e){}
+try{db=JSON.parse(localStorage.getItem(KEY))||db}catch(e){} db.prefs=db.prefs||{};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){toast('Storage is full or blocked')}};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=t=>{t=Math.max(0,Math.floor(t));const h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=t%60,p=n=>String(n).padStart(2,'0');return (h?h+':':'')+p(m)+':'+p(s)};
@@ -301,13 +317,17 @@ function open(id){
   history.replaceState(null,'','#'+id);loadMeta(id);buildMenus();try{player&&player.setPlaybackRate(curRate)}catch(_){} $('#speedBadge').textContent=curRate+'x';wake();
   render();
 }
+
+function applyPrefs(){try{player.setPlaybackRate(curRate)}catch(_){}
+  if(db.prefs.quality&&db.prefs.quality!=='auto')try{player.setPlaybackQuality(db.prefs.quality)}catch(_){}
+  if(db.prefs.volume!=null)try{player.setVolume(db.prefs.volume);db.prefs.volume===0?player.mute():player.unMute()}catch(_){}}
 function onState(e){
   state=e.data;
   const v=db.videos[cur]; if(!v)return;
   if(state===1||state===2||state===0){
     try{const d=player.getVideoData();if(d&&d.title&&d.video_id===cur)v.title=d.title;v.dur=player.getDuration()||v.dur}catch(_){}
   }
-  if(state===2)savePos();
+  if(state===1)applyPrefs(); if(state===2)savePos();
   if(state===0){v.pos=0;save();$('#done').classList.add('on');try{player.pauseVideo()}catch(_){}}
   else $('#done').classList.remove('on');
   $('#playIco').innerHTML=state===1?'<path d="M7 5h4v14H7zM13 5h4v14h-4z" fill="currentColor" stroke="none"/>':'<path d="M8 5v14l11-7z" fill="currentColor" stroke="none"/>';
@@ -430,7 +450,7 @@ function buildQual(){
   let curQ='auto';try{curQ=player.getPlaybackQuality()}catch(_){}
   levels.forEach(q=>{const b=document.createElement('button');b.textContent=QLABEL[q]||q;
     if(q===curQ)b.classList.add('sel');
-    b.onclick=()=>{try{player.setPlaybackQuality(q)}catch(_){}
+    b.onclick=()=>{db.prefs.quality=q;save();try{player.setPlaybackQuality(q)}catch(_){}
       $('#qualBadge').textContent=q==='auto'?'Auto':(QLABEL[q]||q);markSel(qm,b);closeMenus();
       toast('Resolution: '+(QLABEL[q]||q)+' (YouTube may adjust by bandwidth)')};qm.appendChild(b)});
 }
@@ -462,13 +482,13 @@ async function loadMeta(id){
 
 
 /* volume + keyboard shortcuts */
-let curRate=1;
-function setVol(v){v=Math.max(0,Math.min(100,v));$('#vol').value=v;
+let curRate=db.prefs.rate||1; $('#speedBadge').textContent=curRate+'x'; if(db.prefs.volume!=null)$('#vol').value=db.prefs.volume; if(db.prefs.quality)$('#qualBadge').textContent=QLABEL[db.prefs.quality]||db.prefs.quality;
+function setVol(v){v=Math.max(0,Math.min(100,v));$('#vol').value=v;db.prefs.volume=v;save();
   if(player){player.setVolume(v);v===0?player.mute():player.unMute()}
   $('#volIco').innerHTML=v===0?'<path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" stroke="none"/><path d="M16 9l6 6M22 9l-6 6"/>':'<path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" stroke="none"/><path d="M16 9c1.2 1.6 1.2 4.4 0 6M18.5 6.5c2.4 3.2 2.4 7.8 0 11"/>'}
 $('#vol').addEventListener('input',e=>setVol(+e.target.value));
 $('#muteBtn').onclick=()=>{const v=+$('#vol').value;setVol(v===0?80:0)};
-function setRate(r){curRate=r;if(player)player.setPlaybackRate(r);$('#speedBadge').textContent=r+'x';
+function setRate(r){curRate=r;db.prefs.rate=r;save();if(player)player.setPlaybackRate(r);$('#speedBadge').textContent=r+'x';
   const sm=$('#speedMenu');markSel(sm,[...sm.querySelectorAll('button')].find(b=>+b.dataset.r===r))}
 addEventListener('keydown',e=>{
   if(!cur||/INPUT|TEXTAREA/.test(document.activeElement.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;
