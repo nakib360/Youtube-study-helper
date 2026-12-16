@@ -179,6 +179,10 @@ body.idle #shield{cursor:none}
 #topbar::before{display:none!important}
 #timer{top:14px;right:14px}
 #player iframe{pointer-events:none;top:-64px;height:calc(100% + 128px)}
+
+/* hide bottom YouTube bar fully behind solid custom controller */
+#player iframe{top:-70px;height:calc(100% + 210px)}
+#controls{background:rgba(10,10,12,.96)}
 </style>
 </head>
 <body>
@@ -282,7 +286,7 @@ function open(id){
   $('#home').style.display='none'; $('#stage').classList.add('on'); $('#done').classList.remove('on');
   document.body.classList.add('playing');
   if(player){player.loadVideoById({videoId:id,startSeconds:start})}
-  else player=new YT.Player('player',{videoId:id,playerVars:Object.assign({rel:0,modestbranding:1,iv_load_policy:3,playsinline:1,controls:0,disablekb:1,fs:0,start,autoplay:1},location.protocol.startsWith('http')?{origin:location.origin}:{}),
+  else player=new YT.Player('player',{videoId:id,playerVars:Object.assign({rel:0,modestbranding:1,iv_load_policy:3,playsinline:1,controls:0,rel:0,modestbranding:1,iv_load_policy:3,playsinline:1,disablekb:1,fs:0,start,autoplay:1},location.protocol.startsWith('http')?{origin:location.origin}:{}),
     events:{onReady:e=>{e.target.playVideo()},onStateChange:onState,onError:e=>toast(e.data===153||location.protocol==='file:'?'Open this page from http://localhost, not as a file':'This video can’t be embedded. Try another link.')}});
   history.replaceState(null,'','#'+id);loadMeta(id);buildMenus();try{player&&player.setPlaybackRate(curRate)}catch(_){} $('#speedBadge').textContent=curRate+'x';wake();
   render();
