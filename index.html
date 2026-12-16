@@ -147,6 +147,11 @@ body.open #scrim{opacity:1;pointer-events:auto}
 #speedMenu{right:118px}#qualMenu{right:66px}
 body.idle #controls,body.idle #topbar{opacity:0;pointer-events:none}
 body.idle #shield{cursor:none}
+
+#volWrap{display:flex;align-items:center;gap:2px}
+#vol{width:0;opacity:0;transition:.25s;accent-color:var(--acc);cursor:pointer}
+#volWrap:hover #vol,#vol:focus{width:84px;opacity:1}
+@media(max-width:640px){#timer{top:auto;bottom:96px}#vidTitle{font-size:15px}#chLogo{width:38px;height:38px}}
 </style>
 </head>
 <body>
@@ -172,6 +177,7 @@ body.idle #shield{cursor:none}
     <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Seek">
     <div class="crow">
       <button class="cbtn" id="playBtn" aria-label="Play or pause"><svg viewBox="0 0 24 24" id="playIco"><path d="M8 5v14l11-7z" fill="currentColor" stroke="none"/></svg></button>
+      <div id="volWrap"><button class="cbtn" id="muteBtn" aria-label="Mute or unmute" title="Mute (M is menu, use arrow keys for volume)"><svg viewBox="0 0 24 24" id="volIco"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" stroke="none"/><path d="M16 9c1.2 1.6 1.2 4.4 0 6M18.5 6.5c2.4 3.2 2.4 7.8 0 11"/></svg></button><input id="vol" type="range" min="0" max="100" value="100" aria-label="Volume"></div>
       <span id="ctime">0:00 / 0:00</span>
       <div class="spacer"></div>
       <button class="cbtn" id="speedBtn" aria-label="Playback speed" title="Speed"><svg viewBox="0 0 24 24"><path d="M4 14a8 8 0 1 1 16 0"/><path d="M12 14l4-4"/><circle cx="12" cy="14" r="1.6" fill="currentColor" stroke="none"/></svg><span class="badge" id="speedBadge">1x</span></button>
@@ -251,7 +257,7 @@ function open(id){
   if(player){player.loadVideoById({videoId:id,startSeconds:start})}
   else player=new YT.Player('player',{videoId:id,playerVars:Object.assign({rel:0,modestbranding:1,iv_load_policy:3,playsinline:1,controls:0,disablekb:1,fs:0,start,autoplay:1},location.protocol.startsWith('http')?{origin:location.origin}:{}),
     events:{onReady:e=>{e.target.playVideo()},onStateChange:onState,onError:e=>toast(e.data===153||location.protocol==='file:'?'Open this page from http://localhost, not as a file':'This video can’t be embedded. Try another link.')}});
-  history.replaceState(null,'','#'+id);loadMeta(id);buildMenus();wake();
+  history.replaceState(null,'','#'+id);loadMeta(id);buildMenus();try{player&&player.setPlaybackRate(curRate)}catch(_){} $('#speedBadge').textContent=curRate+'x';wake();
   render();
 }
 function onState(e){
@@ -368,7 +374,7 @@ function closeMenus(){document.querySelectorAll('.menu').forEach(m=>m.classList.
 function buildMenus(){
   const sm=$('#speedMenu');sm.querySelectorAll('button').forEach(b=>b.remove());
   SPEEDS.forEach(r=>{const b=document.createElement('button');b.textContent=r+'x';b.dataset.r=r;
-    b.onclick=()=>{player&&player.setPlaybackRate(r);$('#speedBadge').textContent=r+'x';markSel(sm,b);closeMenus();toast('Speed '+r+'x')};sm.appendChild(b)});
+    b.onclick=()=>{setRate(r);closeMenus();toast('Speed '+r+'x')};sm.appendChild(b)});
   markSel(sm,[...sm.querySelectorAll('button')].find(b=>+b.dataset.r===1));
 }
 function markSel(menu,btn){menu.querySelectorAll('button').forEach(b=>b.classList.toggle('sel',b===btn))}
@@ -412,6 +418,29 @@ async function loadMeta(id){
     logo.src=handle?'https://unavatar.io/youtube/'+handle[1]:'https://i.ytimg.com/vi/'+id+'/mqdefault.jpg';
   }catch(_){}
 }
+
+
+/* volume + keyboard shortcuts */
+let curRate=1;
+function setVol(v){v=Math.max(0,Math.min(100,v));$('#vol').value=v;
+  if(player){player.setVolume(v);v===0?player.mute():player.unMute()}
+  $('#volIco').innerHTML=v===0?'<path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" stroke="none"/><path d="M16 9l6 6M22 9l-6 6"/>':'<path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" stroke="none"/><path d="M16 9c1.2 1.6 1.2 4.4 0 6M18.5 6.5c2.4 3.2 2.4 7.8 0 11"/>'}
+$('#vol').addEventListener('input',e=>setVol(+e.target.value));
+$('#muteBtn').onclick=()=>{const v=+$('#vol').value;setVol(v===0?80:0)};
+function setRate(r){curRate=r;if(player)player.setPlaybackRate(r);$('#speedBadge').textContent=r+'x';
+  const sm=$('#speedMenu');markSel(sm,[...sm.querySelectorAll('button')].find(b=>+b.dataset.r===r))}
+addEventListener('keydown',e=>{
+  if(!cur||/INPUT|TEXTAREA/.test(document.activeElement.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;
+  const k=e.key;
+  if(k===' '){e.preventDefault();togglePlay();wake()}
+  else if(k==='ArrowRight'){player&&player.seekTo(player.getCurrentTime()+10,true);wake()}
+  else if(k==='ArrowLeft'){player&&player.seekTo(Math.max(0,player.getCurrentTime()-10),true);wake()}
+  else if(k==='ArrowUp'){e.preventDefault();setVol(+$('#vol').value+10);wake()}
+  else if(k==='ArrowDown'){e.preventDefault();setVol(+$('#vol').value-10);wake()}
+  else if(k.toLowerCase()==='f'){$('#fsBtn').click()}
+  else if(k==='+'||k==='='){const i=SPEEDS.indexOf(curRate);if(i<SPEEDS.length-1){setRate(SPEEDS[i+1]);toast('Speed '+curRate+'x')}}
+  else if(k==='-'||k==='_'){const i=SPEEDS.indexOf(curRate);if(i>0){setRate(SPEEDS[i-1]);toast('Speed '+curRate+'x')}}
+});
 
 render();
 const h=location.hash.slice(1);
