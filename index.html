@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Youtube Study Helper</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=3">
+<link rel="icon" type="image/png" sizes="48x48" href="icons/favicon-48.png?v=3">
+<link rel="shortcut icon" href="favicon.ico?v=3">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#050505">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Study Helper">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=3">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#050505;--panel:#0e0e0f;--panel2:#171718;--line:#262628;--text:#f3f1ec;--mute:#8d8d92;--acc:#c9a96e;--acc-ink:#1a1307;--danger:#e58f8f;
+--serif:"Playfair Display",Georgia,serif;--sans:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--sans);overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* home */
+#home{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;padding:24px;text-align:center;
+background:radial-gradient(820px 460px at 50% 36%,#17130b 0%,var(--bg) 72%)}
+#home h1{font:500 clamp(36px,6vw,68px)/1.1 var(--serif);letter-spacing:-.01em}
+#home p{color:var(--mute);max-width:46ch}
+#form{display:flex;width:min(640px,92vw);margin-top:14px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:6px;transition:border-color .2s,box-shadow .2s}
+#form:focus-within{border-color:var(--acc);box-shadow:0 0 0 4px rgba(201,169,110,.14)}
+#url{flex:1;min-width:0;background:none;border:0;color:var(--text);font:inherit;font-size:16px;padding:12px 18px;outline:0}
+#url::placeholder{color:#62797f}
+#go{background:var(--acc);color:var(--acc-ink);font-weight:700;letter-spacing:.02em;border-radius:999px;padding:0 24px}
+#go:hover{filter:brightness(1.08)}
+#err{color:var(--danger);min-height:1.4em;font-size:14px}
+#cont{color:var(--mute);font-size:14px;max-width:60ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#cont b{color:var(--text);font-weight:500;cursor:pointer;border-bottom:1px solid var(--line)}
+#cont b:hover{border-color:var(--acc)}
+
+/* stage */
+#stage{position:fixed;inset:0;background:#000;display:none}
+#stage.on{display:block}
+#player,#player iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+#done{position:absolute;inset:0;background:var(--bg);display:none;place-content:center;justify-items:center;gap:18px;text-align:center;padding:24px;z-index:5}
+#done.on{display:grid}
+#done h2{font:500 clamp(30px,4vw,48px) var(--serif)}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.btn{padding:11px 20px;border-radius:999px;border:1px solid var(--line);background:var(--panel)}
+.btn:hover{border-color:var(--acc)}
+.btn.pri{background:var(--acc);color:var(--acc-ink);border-color:var(--acc);font-weight:600}
+
+/* chrome */
+.fab{position:fixed;z-index:20;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:rgba(0,0,0,.7);backdrop-filter:blur(8px);border:1px solid var(--line);opacity:.35;transition:opacity .2s,transform .2s}
+.fab:hover,.fab:focus-visible{opacity:1}
+#menuBtn{left:14px;top:14px;background:none;border:0;border-radius:0;backdrop-filter:none;width:36px;height:36px;opacity:.55}
+#menuBtn svg{width:26px;height:26px;filter:drop-shadow(0 1px 3px rgba(0,0,0,.6))}
+#menuBtn:hover{transform:scale(1.06)}
+#timer {
+  position: fixed;
+  z-index: 20;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+
+  display: none;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(0,0,0,.7);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--mute);
+  font-variant-numeric: tabular-nums;
+  opacity: .45;
+  transition: opacity .2s;
+}#timer:hover{opacity:1}
+body.playing #timer{display:block}
+
+/* drawer */
+#scrim{position:fixed;inset:0;z-index:29;background:rgba(0,0,0,.65);opacity:0;pointer-events:none;transition:opacity .25s}
+#drawer{position:fixed;z-index:30;left:0;top:0;bottom:0;width:min(400px,92vw);background:var(--panel);border-right:1px solid var(--line);transform:translateX(-102%);transition:transform .3s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column}
+body.open #drawer{transform:none}
+body.open #scrim{opacity:1;pointer-events:auto}
+.dhead{display:flex;align-items:center;gap:8px;padding:16px 16px 0}
+.dhead h3{font:500 24px var(--serif);flex:1}
+.ico{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:var(--mute)}
+.ico:hover{background:var(--panel2);color:var(--text)}
+.tabs{display:flex;gap:4px;margin:14px 16px 0;padding:4px;background:var(--bg);border-radius:999px}
+.tabs button{flex:1;padding:8px;border-radius:999px;color:var(--mute);font-size:14px}
+.tabs button.on{background:var(--panel2);color:var(--text)}
+.pane{display:none;flex:1;min-height:0;flex-direction:column;padding:14px 16px 16px}
+.pane.on{display:flex}
+.list{overflow:auto;flex:1;display:grid;gap:8px;align-content:start;padding-right:2px}
+.item{display:grid;grid-template-columns:96px 1fr auto;gap:12px;align-items:center;padding:8px;border-radius:12px;cursor:pointer;border:1px solid transparent;position:relative}
+.item:hover{background:var(--panel2)}
+.item.cur{border-color:var(--acc)}
+.item img{width:96px;aspect-ratio:16/9;object-fit:cover;border-radius:8px;background:var(--bg)}
+.item .t{font-size:14px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.item .m{font-size:12px;color:var(--mute);margin-top:4px}
+.bar{height:3px;background:var(--line);border-radius:2px;margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--acc)}
+.del{opacity:0;color:var(--mute);width:30px;height:30px;border-radius:50%}
+.item:hover .del,.del:focus-visible{opacity:1}
+.del:hover{color:var(--danger)}
+.empty{color:var(--mute);font-size:14px;line-height:1.55;padding:12px 4px}
+.foot{padding-top:12px}
+.link{color:var(--mute);font-size:13px}
+.link:hover{color:var(--danger)}
+#noteIn{width:100%;resize:vertical;min-height:84px;background:var(--bg);border:1px solid var(--line);border-radius:12px;color:var(--text);font:inherit;font-size:14px;padding:12px;outline:0}
+#noteIn:focus{border-color:var(--acc)}
+#addNote{margin:10px 0 14px;align-self:flex-start}
+.note{padding:10px 12px;border-radius:12px;background:var(--bg);display:grid;gap:6px}
+.note .ts{color:var(--acc);font-size:13px;font-variant-numeric:tabular-nums;justify-self:start;border-bottom:1px solid transparent}
+.note .ts:hover{border-color:var(--acc)}
+.note p{font-size:14px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.note .del{opacity:.5;justify-self:end;width:auto;height:auto;font-size:12px;border-radius:6px;padding:2px 6px;margin-top:-4px}
+#toast{position:fixed;z-index:40;left:50%;bottom:26px;transform:translate(-50%,20px);background:var(--panel2);border:1px solid var(--line);padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:.25s}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<main id="home">
+  <h1>What are you studying today?</h1>
+  <p>Paste a YouTube link. The video fills the page, with no suggestions or comments competing for your attention.</p>
+  <form id="form" autocomplete="off">
+    <input id="url" type="text" placeholder="Paste a YouTube or embed link" aria-label="YouTube link">
+    <button id="go" type="submit">Play</button>
+  </form>
+  <div id="err" role="alert"></div>
+  <div id="cont"></div>
+<div id="fileWarn" style="display:none;color:#e5c88f;font-size:14px;max-width:56ch;line-height:1.5">This page is opened as a file, so YouTube will refuse to play videos (Error 153). Run <code>npx serve .</code> in this folder and open the http://localhost address instead.</div>
+</main>
+
+<section id="stage" aria-label="Video">
+  <div id="player"></div>
+  <div id="done">
+    <h2>Session finished</h2>
+    <p style="color:var(--mute)">Capture what you learned before moving on.</p>
+    <div class="row">
+      <button class="btn pri" id="dNotes">Write a note</button>
+      <button class="btn" id="dReplay">Watch again</button>
+      <button class="btn" id="dNew">New video</button>
+    </div>
+  </div>
+</section>
+
+<button class="fab" id="menuBtn" aria-label="Open menu (M)" title="Menu (M)"><svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="3.5"/><rect x="6.2" y="8" width="3" height="8" rx="1" fill="currentColor" stroke="none"/></svg></button>
+<div id="timer" title="Time studied this session">Studied 00:00</div>
+
+<div id="scrim"></div>
+<aside id="drawer" aria-label="Menu">
+  <div class="dhead">
+    <h3>Library</h3>
+    <button class="ico" id="newBtn" aria-label="New video" title="New video"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+    <button class="ico" id="closeBtn" aria-label="Close menu"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div class="tabs" role="tablist">
+    <button class="on" data-tab="hist" role="tab">History</button>
+    <button data-tab="notes" role="tab">Notes</button>
+  </div>
+  <div class="pane on" id="p-hist">
+    <div class="list" id="histList"></div>
+    <div class="foot"><button class="link" id="clearAll">Clear all history</button></div>
+  </div>
+  <div class="pane" id="p-notes">
+    <textarea id="noteIn" placeholder="Write a note for this moment…"></textarea>
+    <button class="btn pri" id="addNote">Add note</button>
+    <div class="list" id="noteList"></div>
+  </div>
+</aside>
+<div id="toast" role="status"></div>
+
+<script>
+(()=>{
+const $=s=>document.querySelector(s), KEY='focusplayer.v1';
+let db={videos:{}}, cur=null, player=null, apiReady=false, pending=null, session=0, state=-1;
+
+try{db=JSON.parse(localStorage.getItem(KEY))||db}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){toast('Storage is full or blocked')}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=t=>{t=Math.max(0,Math.floor(t));const h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=t%60,p=n=>String(n).padStart(2,'0');return (h?h+':':'')+p(m)+':'+p(s)};
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),2400)}
+function ago(ts){const d=(Date.now()-ts)/1000;if(d<60)return 'Just now';if(d<3600)return Math.floor(d/60)+' min ago';if(d<86400)return Math.floor(d/3600)+' h ago';return new Date(ts).toLocaleDateString()}
+
+function parseId(s){
+  s=(s||'').trim(); if(/^[\w-]{11}$/.test(s))return s;
+  const m=s.match(/(?:youtu\.be\/|\/embed\/|\/shorts\/|\/live\/|[?&]v=)([\w-]{11})/); return m?m[1]:null;
+}
+
+/* YouTube API */
+const tag=document.createElement('script');tag.src='https://www.youtube.com/iframe_api';document.head.appendChild(tag);
+window.onYouTubeIframeAPIReady=()=>{apiReady=true;if(pending)open(pending)};
+
+function open(id){
+  if(!apiReady){pending=id;toast('Loading player…');return}
+  pending=null;
+  const v=db.videos[id]||(db.videos[id]={id,title:'Untitled video',pos:0,dur:0,last:Date.now(),notes:[]});
+  v.last=Date.now(); save();
+  const start=(v.pos>5&&(!v.dur||v.pos<v.dur-10))?Math.floor(v.pos):0;
+  cur=id; session=session||0;
+  $('#home').style.display='none'; $('#stage').classList.add('on'); $('#done').classList.remove('on');
+  document.body.classList.add('playing');
+  if(player){player.loadVideoById({videoId:id,startSeconds:start})}
+  else player=new YT.Player('player',{videoId:id,playerVars:Object.assign({rel:0,modestbranding:1,iv_load_policy:3,playsinline:1,start,autoplay:1},location.protocol.startsWith('http')?{origin:location.origin}:{}),
+    events:{onReady:e=>{e.target.playVideo()},onStateChange:onState,onError:e=>toast(e.data===153||location.protocol==='file:'?'Open this page from http://localhost, not as a file':'This video can’t be embedded. Try another link.')}});
+  history.replaceState(null,'','#'+id);
+  render();
+}
+function onState(e){
+  state=e.data;
+  const v=db.videos[cur]; if(!v)return;
+  if(state===1||state===2||state===0){
+    try{const d=player.getVideoData();if(d&&d.title&&d.video_id===cur)v.title=d.title;v.dur=player.getDuration()||v.dur}catch(_){}
+  }
+  if(state===2)savePos();
+  if(state===0){v.pos=0;save();$('#done').classList.add('on');try{player.pauseVideo()}catch(_){}}
+  else $('#done').classList.remove('on');
+  render();
+}
+function savePos(){
+  const v=db.videos[cur];if(!v||!player||!player.getCurrentTime)return;
+  try{const t=player.getCurrentTime();if(t>0||state===1){v.pos=t;v.last=Date.now();save()}}catch(_){}
+}
+setInterval(()=>{
+  if(state===1){session++;$('#timer').textContent='Studied '+fmt(session);if(session%5===0){savePos();renderHist()}}
+},1000);
+addEventListener('beforeunload',savePos);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)savePos()});
+
+/* UI */
+function setOpen(o){document.body.classList.toggle('open',o);if(o)render()}
+$('#menuBtn').onclick=()=>setOpen(true);$('#closeBtn').onclick=()=>setOpen(false);$('#scrim').onclick=()=>setOpen(false);
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
+function tab(n){
+  document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===n));
+  $('#p-hist').classList.toggle('on',n==='hist');$('#p-notes').classList.toggle('on',n==='notes');
+  if(n==='notes')setTimeout(()=>$('#noteIn').focus(),50);
+}
+function home(){
+  savePos();
+  try{player&&player.pauseVideo()}catch(_){}
+  $('#stage').classList.remove('on');$('#home').style.display='grid';document.body.classList.remove('playing');
+  state=-1;setOpen(false);$('#url').value='';$('#url').focus();history.replaceState(null,'',location.pathname);renderCont();
+}
+$('#newBtn').onclick=home;$('#dNew').onclick=home;
+$('#dReplay').onclick=()=>{$('#done').classList.remove('on');player.seekTo(0);player.playVideo()};
+$('#dNotes').onclick=()=>{setOpen(true);tab('notes')};
+$('#form').onsubmit=e=>{
+  e.preventDefault();const id=parseId($('#url').value);
+  if(!id){$('#err').textContent='That doesn’t look like a YouTube link. Paste a watch, youtu.be or embed link.';return}
+  $('#err').textContent='';open(id);
+};
+$('#url').oninput=()=>$('#err').textContent='';
+
+function renderCont(){
+  const last=Object.values(db.videos).sort((a,b)=>b.last-a.last)[0];
+  $('#cont').innerHTML=last?'Continue: <b data-id="'+last.id+'">'+esc(last.title)+'</b>'+(last.pos>5?' at '+fmt(last.pos):''):'';
+}
+$('#cont').onclick=e=>{const b=e.target.closest('b');if(b)open(b.dataset.id)};
+
+function renderHist(){
+  const vs=Object.values(db.videos).sort((a,b)=>b.last-a.last);
+  $('#histList').innerHTML=vs.length?vs.map(v=>{
+    const pct=v.dur?Math.min(100,v.pos/v.dur*100):0, n=v.notes.length;
+    return '<div class="item'+(v.id===cur?' cur':'')+'" data-id="'+v.id+'" tabindex="0">'+
+      '<img loading="lazy" alt="" src="https://i.ytimg.com/vi/'+v.id+'/mqdefault.jpg">'+
+      '<div><div class="t">'+esc(v.title)+'</div><div class="m">'+ago(v.last)+(n?' · '+n+' note'+(n>1?'s':''):'')+'</div><div class="bar"><i style="width:'+pct+'%"></i></div></div>'+
+      '<button class="del" data-del="'+v.id+'" aria-label="Remove from history"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>';
+  }).join(''):'<p class="empty">Nothing here yet. Videos you play will be saved with their title and where you stopped.</p>';
+}
+$('#histList').onclick=e=>{
+  const d=e.target.closest('[data-del]');
+  if(d){const id=d.dataset.del;if(confirm('Remove this video and its notes?')){delete db.videos[id];save();if(id===cur){cur=null;home()}render()}return}
+  const it=e.target.closest('.item');if(it){setOpen(false);open(it.dataset.id)}
+};
+$('#histList').onkeydown=e=>{if(e.key==='Enter'){const it=e.target.closest('.item');if(it){setOpen(false);open(it.dataset.id)}}};
+$('#clearAll').onclick=()=>{if(confirm('Clear all history and notes? This can’t be undone.')){db.videos={};save();cur=null;home();render()}};
+
+function renderNotes(){
+  const v=db.videos[cur];
+  if(!v){$('#noteList').innerHTML='<p class="empty">Play a video to take notes on it.</p>';return}
+  $('#noteList').innerHTML=v.notes.length?v.notes.slice().sort((a,b)=>a.t-b.t).map(n=>
+    '<div class="note"><button class="ts" data-seek="'+n.t+'">'+fmt(n.t)+'</button><p>'+esc(n.text)+'</p><button class="del" data-nid="'+n.at+'">Delete</button></div>'
+  ).join(''):'<p class="empty">Notes are stamped with the video time. Click a time to jump back to that moment.</p>';
+}
+function addNote(){
+  const v=db.videos[cur],txt=$('#noteIn').value.trim();if(!v||!txt)return;
+  let t=0;try{t=player.getCurrentTime()}catch(_){}
+  v.notes.push({t,text:txt,at:Date.now()});save();$('#noteIn').value='';render();
+}
+$('#addNote').onclick=addNote;
+$('#noteIn').onkeydown=e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey))addNote()};
+$('#noteList').onclick=e=>{
+  const s=e.target.closest('[data-seek]');if(s){player.seekTo(+s.dataset.seek,true);player.playVideo();setOpen(false);return}
+  const d=e.target.closest('[data-nid]');if(d){const v=db.videos[cur];v.notes=v.notes.filter(n=>n.at!=+d.dataset.nid);save();render()}
+};
+function render(){renderHist();renderNotes();renderCont()}
+
+addEventListener('keydown',e=>{
+  if(/INPUT|TEXTAREA/.test(document.activeElement.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(e.key==='Escape')setOpen(false);
+  if(cur&&e.key.toLowerCase()==='m')setOpen(!document.body.classList.contains('open'));
+  if(cur&&e.key.toLowerCase()==='n'){e.preventDefault();setOpen(true);tab('notes')}
+});
+
+if(location.protocol==='file:')$('#fileWarn').style.display='block';
+render();
+const h=location.hash.slice(1);
+if(/^[\w-]{11}$/.test(h)){open(h)}else $('#url').focus();
+})();
+</script>
+<script>
+/* Phone only: YouTube fullscreen button -> rotate to landscape; exit -> unlock. PC untouched. */
+(function(){
+  var o=screen.orientation;
+  if(!o||!o.lock||!matchMedia('(pointer:coarse)').matches)return;
+  function inFs(){return document.fullscreenElement||document.webkitFullscreenElement}
+  function sync(){
+    if(inFs()){o.lock('landscape').catch(function(){})}
+    else{try{o.unlock()}catch(e){}}
+  }
+  document.addEventListener('fullscreenchange',sync);
+  document.addEventListener('webkitfullscreenchange',sync);
+})();
+</script>
+<script>
+if('serviceWorker' in navigator && location.protocol!=='file:'){
+  addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+</script>
+</body>
+</html>
