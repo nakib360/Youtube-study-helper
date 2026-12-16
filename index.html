@@ -183,6 +183,11 @@ body.idle #shield{cursor:none}
 /* hide bottom YouTube bar fully behind solid custom controller */
 #player iframe{top:-70px;height:calc(100% + 210px)}
 #controls{background:rgba(10,10,12,.96)}
+
+/* scale frame so all YouTube edge UI (title, logo, share, more videos) sits outside viewport */
+#player{overflow:hidden}
+#player iframe{pointer-events:none;top:50%;left:50%;width:118%;height:118%;transform:translate(-50%,-50%)}
+#controls{background:rgba(10,10,12,.97)}
 </style>
 </head>
 <body>
