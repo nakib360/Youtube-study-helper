@@ -152,6 +152,15 @@ body.idle #shield{cursor:none}
 #vol{width:0;opacity:0;transition:.25s;accent-color:var(--acc);cursor:pointer}
 #volWrap:hover #vol,#vol:focus{width:84px;opacity:1}
 @media(max-width:640px){#timer{top:auto;bottom:96px}#vidTitle{font-size:15px}#chLogo{width:38px;height:38px}}
+
+/* topbar overlap fix */
+#topbar{left:64px;right:170px;top:10px;align-items:center}
+#vidTitle{line-height:1.3;font-size:16px}
+#chName{line-height:1.3;margin-top:2px}
+#chMeta{overflow:hidden}
+#timer{left:auto;right:14px;transform:none;top:14px}
+#menuBtn{z-index:25}
+@media(max-width:640px){#topbar{right:16px;left:56px}#timer{bottom:96px;top:auto;right:14px}}
 </style>
 </head>
 <body>
