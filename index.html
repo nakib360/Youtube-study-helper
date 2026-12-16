@@ -173,6 +173,12 @@ body.idle #shield{cursor:none}
 
 /* fully disable YouTube's own controller UI: no pointer events reach the iframe */
 #player iframe{pointer-events:none}
+
+/* CLEAN VIDEO ONLY: no title, no logo, no shade bars - just video + custom controller */
+#topbar{display:none!important}
+#topbar::before{display:none!important}
+#timer{top:14px;right:14px}
+#player iframe{pointer-events:none;top:-64px;height:calc(100% + 128px)}
 </style>
 </head>
 <body>
