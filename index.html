@@ -161,6 +161,11 @@ body.idle #shield{cursor:none}
 #timer{left:auto;right:14px;transform:none;top:14px}
 #menuBtn{z-index:25}
 @media(max-width:640px){#topbar{right:16px;left:56px}#timer{bottom:96px;top:auto;right:14px}}
+
+/* crop out YouTube's own title bar (top) and branding (bottom) */
+#stage{overflow:hidden}
+#player{position:absolute;inset:0;overflow:hidden}
+#player iframe{position:absolute;left:0;top:-76px;width:100%;height:calc(100% + 152px)}
 </style>
 </head>
 <body>
