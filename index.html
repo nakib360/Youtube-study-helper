@@ -170,6 +170,9 @@ body.idle #shield{cursor:none}
 /* stronger mask: bigger crop + gradient cover bars over any remnant */
 #player iframe{top:-96px;height:calc(100% + 192px)}
 #topbar::before{content:"";position:fixed;left:0;right:0;top:0;height:84px;background:linear-gradient(rgba(0,0,0,.92),transparent);z-index:-1;pointer-events:none}
+
+/* fully disable YouTube's own controller UI: no pointer events reach the iframe */
+#player iframe{pointer-events:none}
 </style>
 </head>
 <body>
