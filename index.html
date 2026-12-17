@@ -251,6 +251,14 @@ body.idle #shield{cursor:none}
 @keyframes drift2{to{transform:translate(-150px,-120px) scale(1.1)}}
 #home>*{position:relative;z-index:1}
 @media(prefers-reduced-motion:reduce){#home,#home::before,#home::after{animation:none}}
+
+#presets{display:flex;gap:6px;justify-content:center;margin-bottom:2px}
+#presets button{background:rgba(10,10,24,.55);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:3px 12px;font-size:12px;font-weight:700;color:#fff}
+#presets button.on{background:linear-gradient(92deg,var(--acc),var(--acc2))}
+.tool{padding:14px;border:1px solid var(--line);border-radius:16px;margin:10px 0;background:rgba(255,255,255,.04)}
+.tool h4{margin-bottom:8px}.tool p{color:var(--mute);margin-bottom:10px}
+#qIn{width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--text);margin-bottom:8px}
+.tabs{flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -273,6 +281,7 @@ body.idle #shield{cursor:none}
   <div id="shield" aria-label="Play or pause"></div>
   <div id="topbar"><img id="chLogo" alt=""><div id="chMeta"><div id="vidTitle"></div><div id="chName"></div></div></div>
   <div id="controls">
+    <div id="presets"><button data-r="1">1x</button><button data-r="1.25">1.25x</button><button data-r="1.5">1.5x</button><button data-r="2">2x</button></div>
     <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Seek">
     <div class="crow">
       <div class="cgroup">
@@ -284,6 +293,10 @@ body.idle #shield{cursor:none}
       <div class="cgroup">
       <button class="cbtn" id="speedBtn" aria-label="Playback speed" title="Speed"><svg viewBox="0 0 24 24"><path d="M4 14a8 8 0 1 1 16 0"/><path d="M12 14l4-4"/><circle cx="12" cy="14" r="1.6" fill="currentColor" stroke="none"/></svg><span class="badge" id="speedBadge">1x</span></button>
       <button class="cbtn" id="qualBtn" aria-label="Resolution" title="Resolution"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="13" rx="2"/><path d="M8 21h8M10 9.5l5 2-5 2z" fill="currentColor" stroke="none"/></svg><span class="badge" id="qualBadge">Auto</span></button>
+      <button class="cbtn" id="loopBtn" title="A-B Loop" aria-label="A-B loop"><svg viewBox="0 0 24 24"><path d="M17 3l4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="M7 21l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg><span class="badge" id="loopBadge" style="display:none">A</span></button>
+      <button class="cbtn" id="bmBtn" title="Bookmark this moment" aria-label="Bookmark"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg></button>
+      <button class="cbtn" id="shotBtn" title="Screenshot frame" aria-label="Screenshot"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+      <button class="cbtn" id="pipBtn" title="Picture in picture" aria-label="Picture in picture"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><rect x="12" y="12" width="7" height="5" rx="1" fill="currentColor" stroke="none"/></svg></button>
       <button class="cbtn" id="fsBtn" aria-label="Fullscreen" title="Fullscreen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
       </div>
     </div>
@@ -313,7 +326,7 @@ body.idle #shield{cursor:none}
   </div>
   <div class="tabs" role="tablist">
     <button class="on" data-tab="hist" role="tab">History</button>
-    <button data-tab="notes" role="tab">Notes</button>
+    <button data-tab="notes" role="tab">Notes</button><button data-tab="marks" role="tab">Marks</button><button data-tab="tools" role="tab">Tools</button>
   </div>
   <div class="pane on" id="p-hist">
     <div class="list" id="histList"></div>
@@ -323,6 +336,12 @@ body.idle #shield{cursor:none}
     <textarea id="noteIn" placeholder="Write a note for this moment…"></textarea>
     <button class="btn pri" id="addNote">Add note</button>
     <div class="list" id="noteList"></div>
+  </div>
+<div class="pane" id="p-marks"><div class="list" id="bmList"></div></div>
+  <div class="pane" id="p-tools">
+    <div class="tool"><h4>Pomodoro</h4><p id="pomoTxt">25:00 focus</p><button class="btn pri" id="pomoBtn">Start focus</button></div>
+    <div class="tool"><h4>Study stats</h4><p id="statsTxt"></p></div>
+    <div class="tool"><h4>Queue</h4><input id="qIn" placeholder="Paste next video link"><button class="btn" id="qAdd">Add to queue</button><div class="list" id="qList"></div></div>
   </div>
 </aside>
 <div id="toast" role="status"></div>
@@ -548,6 +567,52 @@ addEventListener('keydown',e=>{
   else if(k==='+'||k==='='){const i=SPEEDS.indexOf(curRate);if(i<SPEEDS.length-1){setRate(SPEEDS[i+1]);toast('Speed '+curRate+'x')}}
   else if(k==='-'||k==='_'){const i=SPEEDS.indexOf(curRate);if(i>0){setRate(SPEEDS[i-1]);toast('Speed '+curRate+'x')}}
 });
+
+/* ===== extra features ===== */
+db.stats=db.stats||{}; db.queue=db.queue||[];
+let loopA=null,loopB=null;
+$('#loopBtn').onclick=()=>{if(!player)return;const t=player.getCurrentTime();
+  if(loopA===null){loopA=t;$('#loopBadge').style.display='';$('#loopBadge').textContent='A';toast('Loop start A: '+fmt(t)+' — tap again for B')}
+  else if(loopB===null){loopB=t;if(loopB<loopA)[loopA,loopB]=[loopB,loopA];$('#loopBadge').textContent='A-B';toast('Looping '+fmt(loopA)+' → '+fmt(loopB))}
+  else{loopA=loopB=null;$('#loopBadge').style.display='none';toast('Loop off')}};
+setInterval(()=>{try{if(loopA!==null&&loopB!==null&&state===1&&player.getCurrentTime()>=loopB)player.seekTo(loopA,true)}catch(_){}},300);
+function renderBm(){const v=db.videos[cur];const el=$('#bmList');
+  if(!v||!(v.bookmarks||[]).length){el.innerHTML='<p class="empty">No bookmarks yet. Tap the bookmark icon while watching.</p>';return}
+  el.innerHTML=v.bookmarks.slice().sort((a,b)=>a.t-b.t).map(b=>'<div class="note"><button class="ts" data-bseek="'+b.t+'">'+fmt(b.t)+'</button><p>Bookmark</p><button class="del" data-bdel="'+b.at+'">Delete</button></div>').join('')}
+$('#bmBtn').onclick=()=>{const v=db.videos[cur];if(!v||!player)return;v.bookmarks=v.bookmarks||[];
+  const t=player.getCurrentTime();v.bookmarks.push({t,at:Date.now()});save();renderBm();toast('Bookmarked '+fmt(t))};
+$('#bmList').onclick=e=>{const s=e.target.closest('[data-bseek]');if(s){player.seekTo(+s.dataset.bseek,true);player.playVideo();setOpen(false);return}
+  const d=e.target.closest('[data-bdel]');if(d){const v=db.videos[cur];v.bookmarks=v.bookmarks.filter(b=>b.at!=+d.dataset.bdel);save();renderBm()}};
+$('#pipBtn').onclick=async()=>{try{const f=document.querySelector('#player iframe');if(f&&f.requestPictureInPicture)await f.requestPictureInPicture();else toast('PiP not supported here')}catch(_){toast('PiP blocked by YouTube in this browser')}};
+$('#shotBtn').onclick=async()=>{try{const stream=await navigator.mediaDevices.getDisplayMedia({video:{displaySurface:'browser'},preferCurrentTab:true});
+  const track=stream.getVideoTracks()[0];const cap=new ImageCapture(track);const bmp=await cap.grabFrame();track.stop();
+  const c=document.createElement('canvas');c.width=bmp.width;c.height=bmp.height;c.getContext('2d').drawImage(bmp,0,0);
+  const a=document.createElement('a');a.download='frame-'+fmt(player?player.getCurrentTime():0).replace(/:/g,'-')+'.png';a.href=c.toDataURL('image/png');a.click();toast('Screenshot saved')}
+  catch(_){toast('Screenshot cancelled or not supported')}};
+document.querySelectorAll('#presets button').forEach(b=>b.onclick=()=>{setRate(+b.dataset.r);markPresets();toast('Speed '+b.dataset.r+'x')});
+function markPresets(){document.querySelectorAll('#presets button').forEach(b=>b.classList.toggle('on',+b.dataset.r===curRate))}
+markPresets();
+const _setRate=setRate; setRate=function(r){_setRate(r);markPresets()};
+let pomo=null,pomoLeft=1500,pomoBreak=false;
+$('#pomoBtn').onclick=()=>{if(pomo){clearInterval(pomo);pomo=null;$('#pomoBtn').textContent='Start focus';return}
+  $('#pomoBtn').textContent='Stop';
+  pomo=setInterval(()=>{pomoLeft--;$('#pomoTxt').textContent=fmt(pomoLeft)+(pomoBreak?' break':' focus');
+    if(pomoLeft<=0){pomoBreak=!pomoBreak;pomoLeft=pomoBreak?300:1500;
+      if(pomoBreak){try{player.pauseVideo()}catch(_){}toast('Focus done — 5 min break')}else toast('Break over — focus again')}},1000)};
+function renderStats(){const today=new Date().toISOString().slice(0,10);
+  const week=Object.entries(db.stats).filter(([d])=>(Date.now()-new Date(d))/864e5<7).reduce((a,[,v])=>a+v,0);
+  $('#statsTxt').textContent='Today: '+fmt(db.stats[today]||0)+' · This week: '+fmt(week)}
+setInterval(()=>{if(state===1){const d=new Date().toISOString().slice(0,10);db.stats[d]=(db.stats[d]||0)+1;if(db.stats[d]%10===0){save();renderStats()}}},1000);
+function renderQ(){$('#qList').innerHTML=db.queue.length?db.queue.map((id,i)=>'<div class="note"><button class="ts" data-qplay="'+i+'">Play</button><p>'+id+'</p><button class="del" data-qdel="'+i+'">Delete</button></div>').join(''):'<p class="empty">Queue is empty.</p>'}
+$('#qAdd').onclick=()=>{const id=parseId($('#qIn').value);if(!id){toast('Invalid link');return}db.queue.push(id);save();$('#qIn').value='';renderQ();toast('Added to queue')};
+$('#qList').onclick=e=>{const p=e.target.closest('[data-qplay]');if(p){const id=db.queue.splice(+p.dataset.qplay,1)[0];save();renderQ();setOpen(false);open(id);return}
+  const d=e.target.closest('[data-qdel]');if(d){db.queue.splice(+d.dataset.qdel,1);save();renderQ()}};
+setInterval(()=>{if(state===0&&db.queue.length){const id=db.queue.shift();save();renderQ();open(id)}},1000);
+const _tab=tab; tab=function(n){_tab(n);
+  document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===n));
+  $('#p-marks').classList.toggle('on',n==='marks');$('#p-tools').classList.toggle('on',n==='tools');
+  if(n==='marks')renderBm(); if(n==='tools'){renderStats();renderQ()}};
+renderBm();renderStats();renderQ();
 
 render();
 const h=location.hash.slice(1);
