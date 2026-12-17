@@ -252,7 +252,7 @@ body.idle #shield{cursor:none}
 #home>*{position:relative;z-index:1}
 @media(prefers-reduced-motion:reduce){#home,#home::before,#home::after{animation:none}}
 
-#presets{display:flex;gap:6px;justify-content:center;margin-bottom:2px}
+#presets{display:flex;gap:6px;justify-content:center;margin:2px 0 6px}
 #presets button{background:rgba(10,10,24,.55);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:3px 12px;font-size:12px;font-weight:700;color:#fff}
 #presets button.on{background:linear-gradient(92deg,var(--acc),var(--acc2))}
 .tool{padding:14px;border:1px solid var(--line);border-radius:16px;margin:10px 0;background:rgba(255,255,255,.04)}
@@ -286,8 +286,8 @@ body.idle #shield{cursor:none}
   <div id="shield" aria-label="Play or pause"></div>
   <div id="topbar"><img id="chLogo" alt=""><div id="chMeta"><div id="vidTitle"></div><div id="chName"></div></div></div>
   <div id="controls">
-    <div id="presets"><button data-r="1">1x</button><button data-r="1.25">1.25x</button><button data-r="1.5">1.5x</button><button data-r="2">2x</button></div>
     <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Seek">
+    <div id="presets"><button data-r="1">1x</button><button data-r="1.25">1.25x</button><button data-r="1.5">1.5x</button><button data-r="2">2x</button></div>
     <div class="crow">
       <div class="cgroup">
       <button class="cbtn" id="playBtn" aria-label="Play or pause"><svg viewBox="0 0 24 24" id="playIco"><path d="M8 5v14l11-7z" fill="currentColor" stroke="none"/></svg></button>
