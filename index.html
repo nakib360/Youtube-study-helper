@@ -264,6 +264,35 @@ body.idle #shield{cursor:none}
 #player{position:absolute;z-index:1}
 #voiceBtn.listening{color:#ff5c7a}
 @keyframes pulse{50%{transform:scale(1.15)}}
+
+/* mobile responsive fixes */
+@media(max-width:820px){
+  #presets{display:none}
+  .crow{gap:6px}
+  .cgroup{gap:2px;padding:3px 6px}
+  .cbtn{width:36px;height:36px}
+  #ctime{font-size:11px;margin:0 3px}
+  #controls{left:6px;right:6px;bottom:6px;padding:6px 8px}
+  .menu{bottom:96px;max-width:86vw}
+  #speedMenu{right:70px}#qualMenu{right:20px}
+}
+@media(max-width:480px){
+  .cbtn{width:32px;height:32px}
+  .cbtn svg{width:17px;height:17px}
+  #ctime{display:none}
+  #home h1{font-size:34px}
+  #form{width:94vw}
+  #go{padding:0 18px}
+  #drawer{width:94vw}
+  #timer{bottom:88px;font-size:12px}
+  .tabs button{padding:8px 10px;font-size:13px}
+}
+@media(max-height:480px) and (orientation:landscape){
+  #controls{bottom:4px;padding:4px 8px}
+  #seek{height:18px}
+  .cbtn{width:34px;height:34px}
+  #timer{display:none}
+}
 </style>
 </head>
 <body>
