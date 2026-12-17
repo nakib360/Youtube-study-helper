@@ -209,6 +209,8 @@ body.idle #shield{cursor:none}
 #drawer{box-shadow:24px 0 60px rgba(0,0,0,.5)}
 .item{transition:background .15s,border-color .15s}
 @media(max-width:640px){#controls{left:8px;right:8px;bottom:8px;padding:8px 10px}.cbtn{width:38px;height:38px}#ctime{font-size:12px}}
+/* no blur background behind controller */
+#controls{background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;border:0;box-shadow:none}
 </style>
 </head>
 <body>
