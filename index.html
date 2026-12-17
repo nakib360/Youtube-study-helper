@@ -252,7 +252,7 @@ body.idle #shield{cursor:none}
 #home>*{position:relative;z-index:1}
 @media(prefers-reduced-motion:reduce){#home,#home::before,#home::after{animation:none}}
 
-#presets{display:flex;gap:6px;justify-content:center;margin:2px 0 6px}
+#presets{display:flex;gap:6px;justify-content:center;align-items:center}
 #presets button{background:rgba(10,10,24,.55);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:3px 12px;font-size:12px;font-weight:700;color:#fff}
 #presets button.on{background:linear-gradient(92deg,var(--acc),var(--acc2))}
 .tool{padding:14px;border:1px solid var(--line);border-radius:16px;margin:10px 0;background:rgba(255,255,255,.04)}
@@ -287,13 +287,14 @@ body.idle #shield{cursor:none}
   <div id="topbar"><img id="chLogo" alt=""><div id="chMeta"><div id="vidTitle"></div><div id="chName"></div></div></div>
   <div id="controls">
     <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Seek">
-    <div id="presets"><button data-r="1">1x</button><button data-r="1.25">1.25x</button><button data-r="1.5">1.5x</button><button data-r="2">2x</button></div>
     <div class="crow">
       <div class="cgroup">
       <button class="cbtn" id="playBtn" aria-label="Play or pause"><svg viewBox="0 0 24 24" id="playIco"><path d="M8 5v14l11-7z" fill="currentColor" stroke="none"/></svg></button>
       <div id="volWrap"><button class="cbtn" id="muteBtn" aria-label="Mute or unmute" title="Mute (M is menu, use arrow keys for volume)"><svg viewBox="0 0 24 24" id="volIco"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" stroke="none"/><path d="M16 9c1.2 1.6 1.2 4.4 0 6M18.5 6.5c2.4 3.2 2.4 7.8 0 11"/></svg></button><input id="vol" type="range" min="0" max="100" value="100" aria-label="Volume"></div>
       <span id="ctime">0:00 / 0:00</span>
       </div>
+      <div class="spacer"></div>
+      <div id="presets"><button data-r="1">1x</button><button data-r="1.25">1.25x</button><button data-r="1.5">1.5x</button><button data-r="2">2x</button></div>
       <div class="spacer"></div>
       <div class="cgroup">
       <button class="cbtn" id="speedBtn" aria-label="Playback speed" title="Speed"><svg viewBox="0 0 24 24"><path d="M4 14a8 8 0 1 1 16 0"/><path d="M12 14l4-4"/><circle cx="12" cy="14" r="1.6" fill="currentColor" stroke="none"/></svg><span class="badge" id="speedBadge">1x</span></button>
